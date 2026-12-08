@@ -70,7 +70,7 @@ async function manejarCompra(producto) {
   try {
     await apiFetch('/ventas', {
       method: 'POST',
-      body: JSON.stringify({ productoId: producto._id, cantidad }),
+      body: JSON.stringify({ productos: [{ productoId: producto._id, cantidad }] }),
     });
 
     mensajeExito.textContent = '¡Compra realizada con éxito!';

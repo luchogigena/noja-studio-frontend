@@ -122,7 +122,7 @@ async function manejarCompra(producto, btnComprar) {
   try {
     await apiFetch('/ventas', {
       method: 'POST',
-      body: JSON.stringify({ productoId: producto._id, cantidad }),
+      body: JSON.stringify({ productos: [{ productoId: producto._id, cantidad }] }),
     });
 
     await cargarProductos();

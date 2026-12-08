@@ -6,6 +6,7 @@ const listaCarrito = document.getElementById('lista-carrito');
 const resumenCarrito = document.getElementById('resumen-carrito');
 const totalCarrito = document.getElementById('total-carrito');
 const btnConfirmar = document.getElementById('btn-confirmar');
+const btnVaciar = document.getElementById('btn-vaciar');
 const mensajeError = document.getElementById('mensaje-error');
 const mensajeExito = document.getElementById('mensaje-exito');
 
@@ -74,12 +75,17 @@ async function confirmarCompra() {
   btnConfirmar.textContent = 'Procesando...';
 
   try {
-    for (const item of carrito) {
-      await apiFetch('/ventas', {
-        method: 'POST',
-        body: JSON.stringify({ productoId: item.productoId, cantidad: item.cantidad }),
-      });
-    }
+
+    await apiFetch('/ventas', {
+      method: 'POST',
+      body: JSON.stringify({
+        productos: carrito.map((item) => ({
+          productoId: item.productoId,
+          cantidad: item.cantidad,
+        })),
+      }),
+    });
+
 
     vaciarCarrito();
     mensajeExito.textContent = '¡Compra confirmada con éxito!';
@@ -94,6 +100,14 @@ async function confirmarCompra() {
   }
 }
 
+function vaciarTodoElCarrito() {
+  const confirmar = confirm('¿Seguro que querés vaciar el carrito?');
+  if (!confirmar) return;
+
+  vaciarCarrito();
+  renderCarrito();
+}
 btnConfirmar.addEventListener('click', confirmarCompra);
+btnVaciar.addEventListener('click', vaciarTodoElCarrito);
 
 renderCarrito();

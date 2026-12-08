@@ -15,25 +15,39 @@ function formatearFecha(fechaISO) {
 
 function crearFilaCompra(venta) {
   const div = document.createElement('div');
-  div.className = 'bg-white rounded-lg shadow-sm p-4 flex justify-between items-center';
+  div.className = 'bg-white rounded-lg shadow-sm p-4';
 
-  const imagenUrl = venta.producto?.imagen && venta.producto.imagen.trim() !== ''
-    ? venta.producto.imagen
-    : 'https://placehold.co/100x100/f5f5f4/a8a29e?text=Sin+imagen';
+  // Un renglón por cada producto de la venta
+  const renglones = venta.productos
+    .map((item) => {
+      const imagenUrl = item.producto?.imagen && item.producto.imagen.trim() !== ''
+        ? item.producto.imagen
+        : 'https://placehold.co/100x100/f5f5f4/a8a29e?text=Sin+imagen';
+
+      return `
+        <div class="flex items-center gap-4 py-2">
+          <img src="${imagenUrl}" alt="${item.producto?.nombre || 'Producto'}" class="w-12 h-12 object-cover rounded-md" />
+          <div class="flex-1">
+            <p class="font-medium text-stone-800">${item.producto?.nombre || 'Producto eliminado'}</p>
+            <p class="text-sm text-stone-500">${item.cantidad} x $${item.precioUnitario}</p>
+          </div>
+          <span class="text-stone-700">$${item.cantidad * item.precioUnitario}</span>
+        </div>
+      `;
+    })
+    .join('');
 
   div.innerHTML = `
-    <div class="flex items-center gap-4">
-      <img src="${imagenUrl}" alt="${venta.producto?.nombre || 'Producto'}" class="w-16 h-16 object-cover rounded-md" />
-      <div>
-        <p class="font-medium text-stone-800">${venta.producto?.nombre || 'Producto eliminado'}</p>
-        <p class="text-sm text-stone-500">Cantidad: ${venta.cantidad} · ${formatearFecha(venta.createdAt)}</p>
-      </div>
+    <div class="flex justify-between items-center border-b border-stone-100 pb-2 mb-2">
+      <span class="text-sm text-stone-500">Compra del ${formatearFecha(venta.fecha || venta.createdAt)}</span>
+      <span class="text-lg font-semibold text-stone-800">Total: $${venta.total}</span>
     </div>
-    <span class="text-lg font-semibold text-stone-800">$${venta.total}</span>
+    ${renglones}
   `;
 
   return div;
 }
+
 
 async function cargarMisCompras() {
   if (!estaLogueado()) {
