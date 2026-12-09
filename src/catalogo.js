@@ -5,6 +5,12 @@ import { agregarAlCarrito, contarItemsCarrito } from './carrito.js';
 const grid = document.getElementById('grid-productos');
 const mensajeError = document.getElementById('mensaje-error');
 const mensajeExito = document.getElementById('mensaje-exito');
+const formFiltros = document.getElementById('form-filtros');
+const filtroTexto = document.getElementById('filtro-texto');
+const filtroCategoria = document.getElementById('filtro-categoria');
+const filtroPrecioMin = document.getElementById('filtro-precio-min');
+const filtroPrecioMax = document.getElementById('filtro-precio-max');
+const btnLimpiarFiltros = document.getElementById('btn-limpiar-filtros');
 const nav = document.getElementById('nav-usuario');
 
 function estaLogueado() {
@@ -140,13 +146,29 @@ async function manejarCompra(producto, btnComprar) {
   }
 }
 
+// Arma el texto "?q=...&categoria=..." según lo que el usuario completó
+function construirQueryFiltros() {
+  const params = new URLSearchParams();
+
+  const texto = filtroTexto.value.trim();
+  if (texto) params.append('q', texto);
+
+  if (filtroCategoria.value) params.append('categoria', filtroCategoria.value);
+  if (filtroPrecioMin.value) params.append('precioMin', filtroPrecioMin.value);
+  if (filtroPrecioMax.value) params.append('precioMax', filtroPrecioMax.value);
+
+  const query = params.toString();
+  return query ? `?${query}` : '';
+}
+
 async function cargarProductos() {
   try {
-    const productos = await apiFetch('/productos');
+    mensajeError.classList.add('hidden');
+    const productos = await apiFetch(`/productos${construirQueryFiltros()}`);
     grid.innerHTML = '';
 
     if (productos.length === 0) {
-      grid.innerHTML = '<p class="text-stone-500 col-span-full">Todavía no hay productos cargados.</p>';
+      grid.innerHTML = '<p class="text-stone-500 col-span-full">No hay productos que coincidan con la búsqueda.</p>';
       return;
     }
 
@@ -158,6 +180,26 @@ async function cargarProductos() {
     mensajeError.classList.remove('hidden');
   }
 }
+
+formFiltros.addEventListener('submit', (evento) => {
+  evento.preventDefault();
+
+  const min = Number(filtroPrecioMin.value);
+  const max = Number(filtroPrecioMax.value);
+  if (filtroPrecioMin.value && filtroPrecioMax.value && min > max) {
+    mensajeError.textContent = 'El precio mínimo no puede ser mayor que el máximo';
+    mensajeError.classList.remove('hidden');
+    return;
+  }
+
+  cargarProductos();
+});
+
+btnLimpiarFiltros.addEventListener('click', () => {
+  formFiltros.reset();
+  cargarProductos();
+});
+
 
 renderNav();
 cargarProductos();
