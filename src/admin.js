@@ -1,6 +1,8 @@
 import './style.css';
 import { apiFetch } from './api.js';
 
+const listaVentas = document.getElementById('lista-ventas');
+const listaUsuarios = document.getElementById('lista-usuarios');
 const accesoDenegado = document.getElementById('acceso-denegado');
 const contenidoAdmin = document.getElementById('contenido-admin');
 const form = document.getElementById('form-producto');
@@ -129,7 +131,102 @@ async function eliminarProducto(id) {
   }
 }
 
+// --- Formatear fecha ---
+function formatearFecha(fechaISO) {
+  return new Date(fechaISO).toLocaleDateString('es-AR', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  });
+}
+
+// --- Ventas ---
+function crearFilaVenta(venta) {
+  const div = document.createElement('div');
+  div.className = 'py-3 flex justify-between items-start gap-4';
+
+  const detalle = venta.productos
+    .map((item) => `${item.cantidad} x ${item.producto?.nombre || 'Producto eliminado'}`)
+    .join(', ');
+
+  div.innerHTML = `
+    <div>
+      <p class="font-medium text-stone-800">
+        ${venta.usuario?.nombre || 'Usuario eliminado'}
+        <span class="text-sm text-stone-500">(${venta.usuario?.email || '-'})</span>
+      </p>
+      <p class="text-sm text-stone-500">${formatearFecha(venta.fecha)} · ${detalle}</p>
+    </div>
+    <div class="flex items-center gap-4 shrink-0">
+      <span class="font-semibold text-stone-800">$${venta.total}</span>
+      <button class="btn-anular bg-red-50 text-red-600 text-sm font-medium px-3 py-1.5 rounded-md hover:bg-red-100 transition">
+        Anular
+      </button>
+    </div>
+  `;
+
+  div.querySelector('.btn-anular').addEventListener('click', () => anularVenta(venta._id));
+  return div;
+}
+
+async function cargarVentas() {
+  try {
+    const ventas = await apiFetch('/ventas');
+    listaVentas.innerHTML = '';
+
+    if (ventas.length === 0) {
+      listaVentas.innerHTML = '<p class="text-stone-500 py-3">No hay ventas registradas.</p>';
+      return;
+    }
+
+    ventas.forEach((venta) => listaVentas.appendChild(crearFilaVenta(venta)));
+  } catch (error) {
+    listaVentas.innerHTML = `<p class="text-red-600 py-3">${error.message}</p>`;
+  }
+}
+
+async function anularVenta(id) {
+  const confirmar = confirm('¿Seguro que querés anular esta venta? El stock de sus productos se va a reponer.');
+  if (!confirmar) return;
+
+  try {
+    const respuesta = await apiFetch(`/ventas/${id}`, { method: 'DELETE' });
+    alert(respuesta.mensaje);
+    cargarVentas();
+    cargarProductos();
+  } catch (error) {
+    alert(error.message);
+  }
+}
+
+// --- Usuarios (solo lectura) ---
+async function cargarUsuarios() {
+  try {
+    const usuarios = await apiFetch('/usuarios');
+    listaUsuarios.innerHTML = '';
+
+    usuarios.forEach((usuario) => {
+      const div = document.createElement('div');
+      div.className = 'py-3 flex justify-between items-center';
+      const colorRol = usuario.rol === 'admin' ? 'bg-pink-100 text-pink-700' : 'bg-stone-100 text-stone-600';
+
+      div.innerHTML = `
+        <div>
+          <p class="font-medium text-stone-800">${usuario.nombre}</p>
+          <p class="text-sm text-stone-500">${usuario.email}</p>
+        </div>
+        <span class="text-xs uppercase font-medium px-2 py-1 rounded ${colorRol}">${usuario.rol}</span>
+      `;
+      listaUsuarios.appendChild(div);
+    });
+  } catch (error) {
+    listaUsuarios.innerHTML = `<p class="text-red-600 py-3">${error.message}</p>`;
+  }
+}
+
 // --- Inicio ---
 if (verificarAcceso()) {
   cargarProductos();
+  cargarVentas();
+  cargarUsuarios();
 }
